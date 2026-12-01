@@ -61,6 +61,7 @@
     let issMarker: any = null;
     let trajectoryLine: any = null;
     let intervalId: number | null = null;
+    let timeoutId: number | null = null;
     let hasInitialCentered: boolean = false;
 
     const centerOnISS = () => {
@@ -219,6 +220,10 @@
     };
 
     const cleanup = () => {
+        if (timeoutId) {
+            clearTimeout(timeoutId);
+            timeoutId = null;
+        }
         if (intervalId) {
             clearInterval(intervalId);
             intervalId = null;
@@ -245,6 +250,10 @@
         console.log('ISS Tracker plugin opened');
         status = 'Plugin opened, fetching data...';
         hasInitialCentered = false;
+        if (timeoutId) {
+            clearTimeout(timeoutId);
+            timeoutId = null;
+        }
         fetchISSData();
 
         if (!intervalId) {
@@ -261,7 +270,8 @@
         console.log('ISS Tracker mounted');
         status = 'Initializing...';
 
-        setTimeout(() => {
+        timeoutId = window.setTimeout(() => {
+            timeoutId = null;
             fetchISSData();
             if (!intervalId) {
                 intervalId = window.setInterval(fetchISSData, 30000);
