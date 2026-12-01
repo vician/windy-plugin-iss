@@ -22,7 +22,7 @@ A [Windy.com](https://www.windy.com/) plugin to track the live position, orbital
 3. Scroll down to the manual installation input field at the bottom.
 4. Paste the direct Windy CDN URL:
    ```text
-   https://windy-plugins.com/1003211/windy-plugin-iss-tracker/0.1.3/plugin.min.js
+   https://windy-plugins.com/1003211/windy-plugin-iss-tracker/0.1.4/plugin.min.js
    ```
 5. Click **Install**.
 6. The **ISS Tracker** is now installed! You can launch it from the right-side menu or access it directly at:  
