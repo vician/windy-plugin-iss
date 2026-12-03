@@ -62,6 +62,7 @@
     let trajectoryLine: any = null;
     let intervalId: number | null = null;
     let timeoutId: number | null = null;
+    let abortController: AbortController | null = null;
     let hasInitialCentered: boolean = false;
 
     const centerOnISS = () => {
@@ -96,17 +97,25 @@
     };
 
     const fetchISSData = async () => {
+        if (abortController) {
+            abortController.abort();
+        }
+        abortController = new AbortController();
+        const { signal } = abortController;
+
         try {
             error = null;
             status = 'Fetching ISS position...';
 
             // 1. Fetch current position & telemetry
-            const response = await fetch('https://api.wheretheiss.at/v1/satellites/25544');
+            const response = await fetch('https://api.wheretheiss.at/v1/satellites/25544', { signal });
             if (!response.ok) {
                 throw new Error(`Position API error: ${response.status}`);
             }
 
             const data = await response.json();
+            if (signal.aborted) return;
+
             currentLat = data.latitude;
             currentLon = data.longitude;
             currentAlt = data.altitude;
@@ -173,10 +182,11 @@
 
             try {
                 const trajUrl = `https://api.wheretheiss.at/v1/satellites/25544/positions?timestamps=${timestamps.join(',')}`;
-                const trajResponse = await fetch(trajUrl);
+                const trajResponse = await fetch(trajUrl, { signal });
 
                 if (trajResponse.ok) {
                     const trajData = await trajResponse.json();
+                    if (signal.aborted) return;
 
                     if (Array.isArray(trajData)) {
                         // Extract points and insert current live position
@@ -206,13 +216,16 @@
                 } else {
                     console.warn(`Trajectory fetch failed: ${trajResponse.status}`);
                 }
-            } catch (trajErr) {
+            } catch (trajErr: any) {
+                if (trajErr?.name === 'AbortError' || signal.aborted) return;
                 console.warn('Non-fatal error fetching trajectory:', trajErr);
             }
 
+            if (signal.aborted) return;
             status = 'ISS tracker active';
 
         } catch (err: any) {
+            if (err?.name === 'AbortError' || signal.aborted) return;
             console.error('Error fetching ISS data:', err);
             error = err.message || 'Unknown error occurred';
             status = '';
@@ -220,6 +233,10 @@
     };
 
     const cleanup = () => {
+        if (abortController) {
+            abortController.abort();
+            abortController = null;
+        }
         if (timeoutId) {
             clearTimeout(timeoutId);
             timeoutId = null;
